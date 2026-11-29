@@ -11,14 +11,18 @@ endif()
 
 find_package(Threads REQUIRED)
 
-# 优先使用系统已安装的 ftxui，找不到时自动拉取源码构建
+# 兼容 ftxui 5 / 6 / 7：
+# 优先使用系统已安装的 ftxui（>= 5），找不到时拉取源码构建。
+# 需要指定版本时：-DFTXUI_FETCH_TAG=v6.1.9
+set(FTXUI_FETCH_TAG "v7.0.3" CACHE STRING "FTXUI git tag used when no system package is found")
+
 find_package(ftxui 5 CONFIG QUIET)
 if(NOT ftxui_FOUND)
   include(FetchContent)
   FetchContent_Declare(
     ftxui
     GIT_REPOSITORY https://github.com/ArthurSonzogni/FTXUI.git
-    GIT_TAG        v5.0.0
+    GIT_TAG        ${FTXUI_FETCH_TAG}
     GIT_SHALLOW    TRUE
   )
   set(FTXUI_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
@@ -34,10 +38,16 @@ add_executable(fake-hp-run
   src/ui.cpp
 )
 
+# v5/v6/v7 都提供 component/dom/screen 三个目标；
+# 若某个发行版只提供总目标，则回退到 ftxui::ftxui。
+if(TARGET ftxui::component)
+  set(FTXUI_LIBS ftxui::component ftxui::dom ftxui::screen)
+else()
+  set(FTXUI_LIBS ftxui::ftxui)
+endif()
+
 target_link_libraries(fake-hp-run PRIVATE
-  ftxui::component
-  ftxui::dom
-  ftxui::screen
+  ${FTXUI_LIBS}
   Threads::Threads
 )
 
