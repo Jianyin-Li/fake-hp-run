@@ -27,7 +27,12 @@ if(NOT ftxui_FOUND)
   FetchContent_MakeAvailable(ftxui)
 endif()
 
-add_executable(fake-hp-run src/main.cpp)
+add_executable(fake-hp-run
+  src/main.cpp
+  src/config.cpp
+  src/format.cpp
+  src/ui.cpp
+)
 
 target_link_libraries(fake-hp-run PRIVATE
   ftxui::component
