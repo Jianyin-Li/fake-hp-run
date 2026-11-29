@@ -16,8 +16,18 @@ find_package(Threads REQUIRED)
 # 需要指定版本时：-DFTXUI_FETCH_TAG=v6.1.9
 set(FTXUI_FETCH_TAG "v7.0.3" CACHE STRING "FTXUI git tag used when no system package is found")
 
-find_package(ftxui 5 CONFIG QUIET)
-if(NOT ftxui_FOUND)
+# 注意：FTXUI 的 config-version 用的是 SameMajorVersion，
+# 写成 find_package(ftxui 5) 会拒绝 6.x/7.x，所以这里不带版本查找再手动判断。
+find_package(ftxui CONFIG QUIET)
+
+if(ftxui_FOUND AND ftxui_VERSION AND ftxui_VERSION VERSION_LESS 5)
+  message(STATUS "Found ftxui ${ftxui_VERSION} (< 5), will fetch ${FTXUI_FETCH_TAG}")
+  set(ftxui_FOUND FALSE)
+endif()
+
+if(ftxui_FOUND)
+  message(STATUS "Using system ftxui ${ftxui_VERSION} (${ftxui_DIR})")
+else()
   include(FetchContent)
   FetchContent_Declare(
     ftxui
@@ -29,6 +39,7 @@ if(NOT ftxui_FOUND)
   set(FTXUI_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
   set(FTXUI_BUILD_DOCS OFF CACHE BOOL "" FORCE)
   FetchContent_MakeAvailable(ftxui)
+  message(STATUS "Using fetched ftxui ${FTXUI_FETCH_TAG}")
 endif()
 
 add_executable(fake-hp-run
